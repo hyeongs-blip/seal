@@ -92,6 +92,8 @@ jobs:
             for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
       # 11-30: hivemind call messages stopped at Jesse's request (the check still runs: it feeds the demo bot's neutral book).
+      - name: Send the weekend-watch / market-switch alerts to Telegram (the only hivemind messages kept)
+        run: if [ -f hivemind_alerts.txt ]; then python -c "$TG_PY" hivemind_alerts.txt; else echo "No alerts"; fi
       - name: Recovery notice after a failure (calls themselves are no longer sent)
         run: |
           if [ -f data/hivemind/experts/live_failing ]; then
