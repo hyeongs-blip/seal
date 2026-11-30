@@ -91,14 +91,7 @@ jobs:
             git commit -q -m "hivemind $(date -u +%F_%H)"
             for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
-      - name: Send calls to Telegram (only when a call opens or closes)
-        run: |
-          if [ -f hivemind_live.txt ]; then python -c "$TG_PY" hivemind_live.txt; else echo "No news"; fi
-          if [ -f data/hivemind/experts/live_failing ]; then
-            git rm -q data/hivemind/experts/live_failing && git commit -q -m "hivemind recovered" \
-              && for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
-            python -c "$TG_PY" "hivemind check is working again."
-          fi
+      # 11-30: hivemind call messages stopped at Jesse's request (the check still runs: it feeds the demo bot's neutral book).
       - name: Send a failure notice to Telegram (once, not every hour)
         if: failure()
         run: |

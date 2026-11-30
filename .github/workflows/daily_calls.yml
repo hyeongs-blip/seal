@@ -5,8 +5,8 @@ name: daily calls
 
 on:
   workflow_dispatch:          # "Run workflow" button in the Actions tab
-  schedule:
-    - cron: "47 23 * * *"     # 23:47 UTC = 08:47 KST
+  # schedule: stopped 11-30 at Jesse's request (major-coin daily summary); run by hand from Actions if wanted
+  #   - cron: "47 23 * * *"     # 08:47 KST
 
 env:
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_3 }}     # bot 3: hivemind calls
