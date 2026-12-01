@@ -71,6 +71,8 @@ jobs:
           python-version: "3.12"
       - run: pip install requests openpyxl
       - name: Hivemind check (the log is kept in the private repo, not printed here)
+        env:
+          HYPERTRACKER_TOKEN: ${{ secrets.HYPERTRACKER_TOKEN }}     # Money Printer lean for the neutral book's tilt, ~9 requests a day
         run: |
           mkdir -p data/hivemind/experts
           if ! ls data/hivemind/experts/*_model.json >/dev/null 2>&1; then echo "No expert models yet"; exit 0; fi
