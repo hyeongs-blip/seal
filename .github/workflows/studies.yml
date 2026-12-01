@@ -10,8 +10,8 @@ on:
         type: choice
         options: [report, whale-backfill]
         default: report
-  schedule:
-    - cron: "17 0 * * 6"      # every Saturday 00:17 UTC = 09:17 KST. SoSoValue keeps one month, so a weekly run never misses a day
+  # schedule: off since 12-01 at Jesse's request (uses the free HyperTracker allowance); run from the Actions tab
+    #   - cron: "17 0 * * 6"      # every Saturday 00:17 UTC = 09:17 KST. SoSoValue keeps one month, so a weekly run never misses a day
 
 concurrency:
   group: studies               # a manual run and the schedule never write to the private repo at the same time

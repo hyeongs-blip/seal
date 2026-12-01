@@ -5,9 +5,9 @@ name: etf-alert
 # Polls every 10 minutes from 05:00 to 14:00 KST, Tuesday to Saturday (the US close is 05:00-06:00 KST). Quick when there is nothing new.
 
 on:
-  schedule:
-    - cron: "*/10 20-23 * * 1-5"     # 05:00-08:50 KST Tuesday-Saturday
-    - cron: "*/10 0-4 * * 2-6"       # 09:00-13:50 KST Tuesday-Saturday
+  # schedule: off since 12-01 at Jesse's request (uses the free HyperTracker allowance); run from the Actions tab
+    #   - cron: "*/10 20-23 * * 1-5"     # 05:00-08:50 KST Tuesday-Saturday
+    #   - cron: "*/10 0-4 * * 2-6"       # 09:00-13:50 KST Tuesday-Saturday
   workflow_dispatch:
     inputs:
       test:
