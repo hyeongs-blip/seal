@@ -1,9 +1,11 @@
 name: accounts
 
-# Account experts (run by hand): every copy-trading host Binance lists, rated on all coins except BTC/ETH/SOL; transfer test and coin screen. Lives in the PUBLIC repo (free Actions minutes); code and data are in the PRIVATE repo.
+# Account experts (weekly, or by hand): every copy-trading host Binance lists, rated on all coins except BTC/ETH/SOL; transfer test and coin screen. Lives in the PUBLIC repo (free Actions minutes); code and data are in the PRIVATE repo.
 
 on:
   workflow_dispatch:          # "Run workflow" button in the Actions tab
+  schedule:
+    - cron: "17 13 * * 0"     # Sunday 13:17 UTC = Sunday 22:17 KST: weekly re-rating, done (~2.5 h) before the experts scan at Mon 03:17 KST
 
 concurrency:
   group: accounts
@@ -81,7 +83,8 @@ jobs:
             git commit -q -m "account experts $(date -u +%F)"
             for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
-      - name: Send to Telegram
+      - name: Send to Telegram (only when run by hand; the weekly run is silent unless it fails)
+        if: github.event_name == 'workflow_dispatch'
         run: python -c "$TG_PY" account_experts.txt account_experts.xlsx
       - name: Send a failure notice to Telegram
         if: failure()
