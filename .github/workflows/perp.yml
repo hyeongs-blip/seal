@@ -1,17 +1,26 @@
 name: perp
 
+run-name: perp ${{ github.event.inputs.watch_only == 'true' && 'watch-only' || 'full' }} (${{ github.event_name }}${{ github.event.inputs.source && format(', {0}', github.event.inputs.source) || '' }})
+
 # This file lives in the PUBLIC repo (free Actions minutes). The code, data and keys stay in the PRIVATE repo:
 # the job checks the private repo out with a token, runs the report there and pushes the saved data back to it.
+#
+# Since p137 the report is started by the PHONE: in the KST morning (random moment between 09:10 and 09:40) it reads Bybit's long/short ratio of all coins, stores it in the private repo and
+# then dispatches this workflow (source=phone). The schedule below (10:15 KST) is only the fallback: the "guard" job skips it when a full report already ran, or is running, since KST midnight.
 
 on:
   schedule:
-    - cron: "30 0 * * *"   # once a day, 00:30 UTC = 09:30 Seoul
+    - cron: "15 1 * * *"   # fallback, 01:15 UTC = 10:15 Seoul: runs only when the phone has not started a full report today (see the guard job)
   workflow_dispatch:       # "Run workflow" button = on demand
     inputs:
       watch_only:
         description: "Quick run: only the Watch sheet (no Post-surge, Cross-busters, Crowd, Primed; saves nothing to history). Use before bidding."
         type: boolean
         default: false
+      source:
+        description: "Who started it (the phone sends 'phone'); only a label in the run list"
+        type: string
+        default: ""
       full_scan:
         description: "Scan all 150 exchanges now (uses about 220 credits instead of about 120)"
         type: boolean
@@ -19,13 +28,37 @@ on:
 
 permissions:
   contents: read           # this repo is only read; the private repo is written with the PRIVATE_PAT token
+  actions: read            # the guard job lists this workflow's runs
 
 concurrency:
   group: perp       # never two runs at once (they would double the credits and clash on the state files)
   cancel-in-progress: false
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.g.outputs.skip }}
+    steps:
+      - id: g
+        name: Scheduled (fallback) run? Skip it when a full report already ran or is running today (KST)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          skip=false
+          if [ "$EVENT" = "schedule" ]; then
+            since=$(TZ=Asia/Seoul date -d "today 00:00" -u +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/perp.yml/runs?created=%3E%3D${since}&per_page=50" \
+                --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.display_title | contains(\"watch-only\") | not) | select(.status != \"completed\" or .conclusion == \"success\")] | length" || echo 0)
+            echo "full reports since $since (not counting this run): $n"
+            [ "${n:-0}" -gt 0 ] && skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
   run:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
