@@ -5,12 +5,12 @@ run-name: perp ${{ github.event.inputs.watch_only == 'true' && 'watch-only' || '
 # This file lives in the PUBLIC repo (free Actions minutes). The code, data and keys stay in the PRIVATE repo:
 # the job checks the private repo out with a token, runs the report there and pushes the saved data back to it.
 #
-# Since p137 the phone reads Bybit's long/short ratio of all coins in the KST morning (random moment 09:03-09:18, done by about 09:21) and stores it in the private repo; the report keeps its usual
-# 09:30 KST schedule and reads that file. A second schedule (10:15 KST) is only a fallback: the "guard" job skips it when a full report already ran, or is running, since KST midnight.
+# Since p137 the report is started by the PHONE, because GitHub's own schedule is often late: in the KST morning (random moment 09:24-09:28) it reads Bybit's long/short ratio of all coins (about 3 minutes),
+# stores it in the private repo and then dispatches this workflow (source=phone), so the report starts at about 09:30. The schedule below (10:15 KST) is only the fallback for a day when the phone did not
+# manage it: the "guard" job skips it when a full report already ran, or is running, since KST midnight.
 
 on:
   schedule:
-    - cron: "30 0 * * *"   # once a day, 00:30 UTC = 09:30 Seoul (unchanged)
     - cron: "15 1 * * *"   # fallback, 01:15 UTC = 10:15 Seoul: runs only when no full report ran today yet (see the guard job)
   workflow_dispatch:       # "Run workflow" button = on demand
     inputs:
@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       source:
-        description: "Only a label in the run list (optional)"
+        description: "Who started it (the phone sends 'phone'); only a label in the run list"
         type: string
         default: ""
       full_scan:
@@ -43,14 +43,13 @@ jobs:
       skip: ${{ steps.g.outputs.skip }}
     steps:
       - id: g
-        name: Is this the 10:15 fallback? Skip it when a full report already ran or is running today (KST)
+        name: Scheduled (fallback) run? Skip it when a full report already ran or is running today (KST)
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          SCHED: ${{ github.event.schedule }}
         run: |
           skip=false
-          if [ "$EVENT" = "schedule" ] && [ "$SCHED" = "15 1 * * *" ]; then          # only the 10:15 fallback; the 09:30 run always runs
+          if [ "$EVENT" = "schedule" ]; then
             since=$(TZ=Asia/Seoul date -d "today 00:00" -u +%Y-%m-%dT%H:%M:%SZ)
             n=$(gh api "repos/${{ github.repository }}/actions/workflows/perp.yml/runs?created=%3E%3D${since}&per_page=50" \
                 --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.display_title | contains(\"watch-only\") | not) | select(.status != \"completed\" or .conclusion == \"success\")] | length" || echo 0)
