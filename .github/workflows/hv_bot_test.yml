@@ -15,10 +15,13 @@ jobs:
           python-version: "3.12"
       - name: Mock test (fake exchange)
         run: python hv_lab/bot/test_hv_bot.py > hv_lab/bot/mock_result.txt 2>&1; s=$?; tail -1 hv_lab/bot/mock_result.txt; exit $s
+      - name: Mock test of hvlive (fake Bybit; Bybit refuses GitHub's servers, the real check is `hvlive keycheck` on the phone)
+        if: always()
+        run: python hv_lab/bot/test_hvlive.py > hv_lab/bot/hvlive_mock_result.txt 2>&1; s=$?; tail -1 hv_lab/bot/hvlive_mock_result.txt; exit $s
       - name: Save the results
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          for f in test_result.txt mock_result.txt; do [ -f hv_lab/bot/$f ] && git add hv_lab/bot/$f; done; true
+          for f in test_result.txt mock_result.txt hvlive_mock_result.txt; do [ -f hv_lab/bot/$f ] && git add hv_lab/bot/$f; done; true
           git diff --cached --quiet || { git commit -q -m "hv bot test"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done; }
