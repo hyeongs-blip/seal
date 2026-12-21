@@ -93,6 +93,16 @@ jobs:
             git commit -q -m "hivemind $(date -u +%F_%H)"
             for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
+      - name: Neutral-book chart data (one row per hour for the Telegram dashboard; no phone bot needed)
+        if: success()
+        run: |
+          [ -f hv_lab/chart/nt_chart.py ] || exit 0
+          python hv_lab/chart/nt_chart.py || { echo "chart data not updated this hour"; exit 0; }
+          git add ct_lab/relay/nt_chart.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "neutral chart $(date -u +%F_%H)"
+            for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
+          fi
       # 11-30: hivemind call messages stopped at Jesse's request (the check still runs: it feeds the demo bot's neutral book).
       - name: Send the weekend-watch / market-switch alerts to Telegram (the only hivemind messages kept)
         run: if [ -f hivemind_alerts.txt ]; then python -c "$TG_PY" hivemind_alerts.txt; else echo "No alerts"; fi
