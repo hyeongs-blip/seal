@@ -22,11 +22,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip -q install numpy
+      - uses: actions/cache/restore@v4
+        with:
+          path: hv_lab/poly/cache
+          key: poly-none
+          restore-keys: poly-data-
       - name: Run
         env:
           SCRIPT: ${{ inputs.script }}
           ARGS: ${{ inputs.args }}
         run: cd hv_lab/poly && mkdir -p out && python "$(basename "$SCRIPT")" $ARGS > "out/$(basename "$SCRIPT" .py).txt" 2>&1; s=$?; echo "exit $s"; exit $s
+      - uses: actions/cache/save@v4
+        if: success() && inputs.script == 'pull.py'
+        with:
+          path: hv_lab/poly/cache
+          key: poly-data-${{ github.run_id }}
       - name: Save the results
         if: always()
         run: |
