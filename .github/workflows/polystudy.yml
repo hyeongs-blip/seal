@@ -33,7 +33,7 @@ jobs:
           ARGS: ${{ inputs.args }}
         run: cd hv_lab/poly && mkdir -p out && python "$(basename "$SCRIPT")" $ARGS > "out/$(basename "$SCRIPT" .py).txt" 2>&1; s=$?; echo "exit $s"; exit $s
       - uses: actions/cache/save@v4
-        if: success() && inputs.script == 'pull.py'
+        if: success() && (inputs.script == 'pull.py' || inputs.script == 'kpull.py')
         with:
           path: hv_lab/poly/cache
           key: poly-data-${{ github.run_id }}
