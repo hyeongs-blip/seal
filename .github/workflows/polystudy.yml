@@ -1,0 +1,36 @@
+name: polymarket wallet study
+# Read-only research on public Polymarket data (no account, no orders). Results go to otter hv_lab/poly.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: script in hv_lab/poly
+        default: probe.py
+      args:
+        description: arguments
+        default: ""
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip -q install numpy
+      - name: Run
+        env:
+          SCRIPT: ${{ inputs.script }}
+          ARGS: ${{ inputs.args }}
+        run: cd hv_lab/poly && mkdir -p out && python "$(basename "$SCRIPT")" $ARGS > "out/$(basename "$SCRIPT" .py).txt" 2>&1; s=$?; echo "exit $s"; exit $s
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/poly/out
+          git diff --cached --quiet || { git commit -q -m "poly study"; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done; }
