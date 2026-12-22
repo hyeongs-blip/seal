@@ -31,7 +31,12 @@ jobs:
         env:
           SCRIPT: ${{ inputs.script }}
           ARGS: ${{ inputs.args }}
-        run: cd hv_lab/poly && mkdir -p out && python "$(basename "$SCRIPT")" $ARGS > "out/$(basename "$SCRIPT" .py).txt" 2>&1; s=$?; echo "exit $s"; exit $s
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          cd hv_lab/poly && mkdir -p out; f="out/$(basename "$SCRIPT" .py).txt"
+          python -u "$(basename "$SCRIPT")" $ARGS > "$f" 2>&1 & p=$!
+          while kill -0 $p 2>/dev/null; do for i in $(seq 12); do sleep 10; kill -0 $p 2>/dev/null || break; done; git add "$f"; git diff --cached --quiet || { git commit -q -m "poly study progress"; git pull -q --rebase --autostash && git push -q; } || true; done
+          wait $p; s=$?; echo "exit $s"; exit $s
       - uses: actions/cache/save@v4
         if: success() && (inputs.script == 'pull.py' || inputs.script == 'kpull.py')
         with:
