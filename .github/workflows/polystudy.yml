@@ -43,7 +43,7 @@ jobs:
           while kill -0 $p 2>/dev/null; do for i in $(seq 12); do sleep 10; kill -0 $p 2>/dev/null || break; done; cp /tmp/log.txt "$f"; git add "$f"; git diff --cached --quiet || { git commit -q -m "poly study progress"; git pull -q --rebase --autostash && git push -q; } || true; done
           wait $p; s=$?; cp /tmp/log.txt "$f"; echo "exit $s"; exit $s
       - uses: actions/cache/save@v4
-        if: success() && (inputs.script == 'books.py' || inputs.script == 'book_skill.py')
+        if: success() && (inputs.script == 'books.py' || inputs.script == 'book_skill.py' || inputs.script == 'kmve2.py')
         with:
           path: hv_lab/poly/cache_b
           key: poly-books-${{ github.run_id }}
