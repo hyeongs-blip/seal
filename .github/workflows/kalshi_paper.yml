@@ -1,8 +1,8 @@
 name: kalshi paper test
-# Pretend orders on public Kalshi data (weather, TV). No account, no real orders. State and report: otter hv_lab/poly/paper.
+# Pretend orders on public Kalshi data (weather, TV, basketball props). No account, no real orders. State and report: otter hv_lab/poly/paper.
 on:
   schedule:
-    - cron: "9,39 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 concurrency:
   group: kalshi-paper
