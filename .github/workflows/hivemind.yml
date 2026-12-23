@@ -122,3 +122,15 @@ jobs:
             git add data/hivemind/experts/live_failing && git commit -q -m "hivemind failing" \
               && for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
+
+  # 12-23: backup start for the Kalshi paper test (its own timer can be late or skipped). Separate job: it can't affect the hivemind check.
+  kalshi-paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kalshi_paper.yml/dispatches" -f ref=main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
