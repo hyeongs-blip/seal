@@ -1,0 +1,33 @@
+name: hvbot2 (paper)
+# Manual run of the paper hvbot2 (it also runs every hour inside "hot coins hourly"). script = hvbot2.py --force after a settings change, or replay.py. Code and data: otter hv_lab/hvbot2.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        default: "hvbot2.py --force"
+concurrency:
+  group: hot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip -q install requests openpyxl
+      - run: |
+          cd hv_lab/hvbot2 && python test_hvbot2.py | tail -1
+          case "$SCRIPT" in replay.py*) python $SCRIPT > replay.txt 2>&1 || { tail -5 replay.txt; exit 1; };; hvbot2.py*) python $SCRIPT;; *) echo "unknown script"; exit 1;; esac
+        env:
+          SCRIPT: ${{ inputs.script }}
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          for f in hv_lab/hvbot2/state.json hv_lab/hvbot2/replay.txt hv_lab/hvbot2/replay.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt; do [ -f $f ] && git add $f; done
+          git commit -q -m "hvbot2 manual $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done

@@ -84,6 +84,18 @@ jobs:
           git add hv_lab/hot/state
           git commit -q -m "hot --hourly $(date -u +%F_%H%M)" || exit 0
           for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done
+      # 12-24: hvbot2 = the live hvbot's code on a pretend exchange (hot 1x / 2x / 3x books + the neutral book). It can't fail the hot check.
+      - name: hvbot2 paper books
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          [ -f hv_lab/hvbot2/hvbot2.py ] || exit 0
+          git pull -q --rebase --autostash || true
+          python hv_lab/hvbot2/hvbot2.py
+          git add hv_lab/hvbot2/state.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt
+          git commit -q -m "hvbot2 $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done
       - name: Send a failure notice to Telegram
         if: failure()
         run: |
