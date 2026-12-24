@@ -1,5 +1,5 @@
 name: kalshi paper test
-# Pretend orders on public Kalshi data (weather, TV, basketball props) and public Polymarket data (economy experts). No account, no real orders. State and report: otter hv_lab/poly/paper.
+# Pretend orders on public Kalshi data (weather, TV, basketball and soccer props) and public Polymarket data (economy experts). No account, no real orders. State and report: otter hv_lab/poly/paper.
 on:
   schedule:
     - cron: "17,47 * * * *"
@@ -10,7 +10,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
