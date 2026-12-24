@@ -1,5 +1,5 @@
 name: kalshi paper test
-# Pretend orders on public Kalshi data (weather, TV, basketball props). No account, no real orders. State and report: otter hv_lab/poly/paper.
+# Pretend orders on public Kalshi data (weather, TV, basketball props) and public Polymarket data (economy experts). No account, no real orders. State and report: otter hv_lab/poly/paper.
 on:
   schedule:
     - cron: "17,47 * * * *"
@@ -17,6 +17,10 @@ jobs:
           repository: hyeongs-blip/otter
           token: ${{ secrets.PRIVATE_PAT }}
       - run: cd hv_lab/poly && python3 test_kpaper.py | tail -1 && python3 kpaper.py
+      - name: Economy experts
+        if: always()
+        continue-on-error: true
+        run: cd hv_lab/poly && python3 test_epaper.py | tail -1 && timeout 480 python3 epaper.py
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
