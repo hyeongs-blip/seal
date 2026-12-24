@@ -1,0 +1,53 @@
+name: hv_lab ratios
+
+# Long/short history (Binance metrics files, Bybit account ratio) and hourly prices for the hot-book blacklist back-test, saved into the private repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: "Coin list file"
+        default: "hv_lab/backtest/coins_blk.txt"
+      start_ms:
+        description: "Start, ms"
+        required: true
+      end_ms:
+        description: "End, ms"
+        required: true
+
+concurrency:
+  group: hv_ratios
+  cancel-in-progress: false
+
+jobs:
+  ratios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Fetch ratios and prices (logs kept in the private repo)
+        env:
+          LIST: ${{ github.event.inputs.list }}
+          A: ${{ github.event.inputs.start_ms }}
+          B: ${{ github.event.inputs.end_ms }}
+        run: |
+          mkdir -p hv_lab/backtest/ratios hv_lab/backtest/prices_blk
+          python hv_lab/backtest/fetch_ratios.py "$LIST" "$A" "$B" > hv_lab/backtest/ratios/_fetch.log 2>&1
+          OUT_DIR=prices_blk python hv_lab/fetch_prices.py "$LIST" "$A" "$B" > hv_lab/backtest/prices_blk/_fetch.log 2>&1
+      - name: Save to the repo
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/backtest/ratios hv_lab/backtest/prices_blk
+          git commit -q -m "hv_lab ratios $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
