@@ -6,9 +6,8 @@ name: bot2-watch
 # bot2 then closes that short within about an hour. It also removes the lines it wrote itself once no rule fires any more (lines you wrote are never touched). Coin names only go to Telegram, never into this log.
 # Set the repository variable BOT2_WATCH_DRY=1 to test: nothing is written and Telegram says what it would do.
 
+# 2026-12-24: the hourly schedule is off (no automatic lines on bot2's blacklist any more). A manual run still works.
 on:
-  schedule:
-    - cron: "40 * * * *"
   workflow_dispatch:
     inputs:
       dry:
