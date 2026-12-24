@@ -28,6 +28,6 @@ jobs:
           SCRIPT: ${{ inputs.script }}
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          for f in hv_lab/hvbot2/state.json hv_lab/hvbot2/replay.txt hv_lab/hvbot2/replay.json hv_lab/hvbot2/replay_mem.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt; do [ -f $f ] && git add $f; done
+          for f in hv_lab/hvbot2/state.json hv_lab/hvbot2/replay.txt hv_lab/hvbot2/replay.json hv_lab/hvbot2/replay_mem.json hv_lab/hvbot2/replay_split.json hv_lab/hvbot2/daily.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt; do [ -f $f ] && git add $f; done
           git commit -q -m "hvbot2 manual $(date -u +%F_%H%M)" || exit 0
           for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done

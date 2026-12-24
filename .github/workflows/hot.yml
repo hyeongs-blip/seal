@@ -93,7 +93,7 @@ jobs:
           [ -f hv_lab/hvbot2/hvbot2.py ] || exit 0
           git pull -q --rebase --autostash || true
           python hv_lab/hvbot2/hvbot2.py
-          git add hv_lab/hvbot2/state.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt
+          git add hv_lab/hvbot2/state.json hv_lab/hvbot2/daily.json ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt
           git commit -q -m "hvbot2 $(date -u +%F_%H%M)" || exit 0
           for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done
       - name: Send a failure notice to Telegram
