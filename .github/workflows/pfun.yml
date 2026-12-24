@@ -1,0 +1,53 @@
+name: predictfun study
+# Read-only market data from Predict.fun (no wallet, no orders). Results go to otter hv_lab/pfun/out.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: script in hv_lab/pfun
+        default: pf_probe.py
+      args:
+        description: arguments
+        default: ""
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip -q install numpy
+      - uses: actions/cache/restore@v4
+        with:
+          path: hv_lab/pfun/cache
+          key: pfun-none
+          restore-keys: pfun-data-
+      - name: Run
+        env:
+          SCRIPT: ${{ inputs.script }}
+          ARGS: ${{ inputs.args }}
+          PF_A: ${{ secrets.PRIDICT_FUN_API }}
+          PF_B: ${{ secrets.PREDICT_FUN_API }}
+          PF_C: ${{ secrets.PREDICTFUN_API_KEY }}
+          PF_D: ${{ secrets.PREDICT_FUN_API_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          cd hv_lab/pfun && mkdir -p out cache; f="out/$(basename "$SCRIPT" .py).txt"
+          python -u "$(basename "$SCRIPT")" $ARGS > "$f" 2>&1; s=$?; echo "exit $s"; exit $s
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: hv_lab/pfun/cache
+          key: pfun-data-${{ github.run_id }}
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/pfun/out
+          git diff --cached --quiet || { git commit -q -m "predictfun study"; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done; }
