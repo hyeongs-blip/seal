@@ -1,0 +1,30 @@
+name: predictfun market list
+# Public market list (Predict.fun and Polymarket) for the phone bot. No wallet, no orders.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: pfun-universe
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+      - name: Run
+        env:
+          PF_A: ${{ secrets.PRIDICT_FUN_API }}
+        run: cd hv_lab/pfun && mkdir -p out && python3 pf_universe.py > out/pf_universe.txt
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/pfun/universe.json hv_lab/pfun/out/pf_universe.txt
+          git diff --cached --quiet && exit 0
+          git commit -q -m "predictfun market list"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
