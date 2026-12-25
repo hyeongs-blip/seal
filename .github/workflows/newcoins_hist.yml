@@ -1,0 +1,36 @@
+name: ct_lab new coins history
+
+# One-off study data: 4h candles and Binance BA of new and old perpetuals from the public archive into otter/ct_lab/newcoins.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/newcoins_hist.yml"]
+
+concurrency:
+  group: newcoins_hist
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch (log kept in the private repo)
+        run: python ct_lab/newcoins/fetch.py > ct_lab/newcoins/fetch.log 2>&1 || true
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ct_lab/newcoins/part_*.json.gz ct_lab/newcoins/fetch.log
+          git commit -q -m "ct_lab new coins history $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
