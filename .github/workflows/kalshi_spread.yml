@@ -28,7 +28,7 @@ jobs:
         env:
           MIN: ${{ inputs.minutes || '55' }}
         run: |
-          cd hv_lab/poly && python3 test_kspread.py | tail -1 && python3 -u kspread.py "$MIN" > out/kspread.txt 2>&1; s=$?; tail -1 out/kspread.txt; exit $s
+          set -o pipefail; cd hv_lab/poly && python3 test_kspread.py | tail -1 && python3 -u kspread.py "$MIN" > out/kspread.txt 2>&1; s=$?; tail -1 out/kspread.txt; exit $s
       - name: Save
         if: always()
         run: |
