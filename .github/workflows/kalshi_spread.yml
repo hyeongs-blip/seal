@@ -1,0 +1,45 @@
+name: kalshi spread paper test
+# Pretend orders on public Kalshi prices. No account, no real orders. State and report: otter hv_lab/poly/paper/ks_*.
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: minutes to run
+        default: "55"
+concurrency:            # one runs, the next one waits and takes over
+  group: kalshi-spread
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+          ref: main
+      - name: Run
+        env:
+          MIN: ${{ inputs.minutes || '55' }}
+        run: |
+          cd hv_lab/poly && python3 test_kspread.py | tail -1 && python3 -u kspread.py "$MIN" > out/kspread.txt 2>&1; s=$?; tail -1 out/kspread.txt; exit $s
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/poly/paper/ks_* hv_lab/poly/out/kspread.txt
+          git diff --cached --quiet && exit 0
+          git commit -q -m "kalshi spread paper"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
+      - name: Next one
+        if: success()          # after an error only the clock starts it again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kalshi_spread.yml/dispatches" -f ref=main || true
