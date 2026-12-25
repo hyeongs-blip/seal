@@ -1,0 +1,31 @@
+name: price feed
+# Public Polymarket prices for the paper and phone bots, one small file on the branch "prices". No wallet, no orders.
+on:
+  schedule:
+    - cron: "19,49 * * * *"
+  workflow_dispatch:
+concurrency:            # one runs, the next one waits and takes over
+  group: pfun-prices
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+          sparse-checkout: hv_lab/pfun
+      - name: Run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u hv_lab/pfun/pf_prices.py 340
+      - name: Next one
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/pfun_prices.yml/dispatches" -f ref=main || true
