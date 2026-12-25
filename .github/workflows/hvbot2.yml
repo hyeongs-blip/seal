@@ -23,11 +23,11 @@ jobs:
       - run: pip -q install requests openpyxl
       - run: |
           cd hv_lab/hvbot2 && python test_hvbot2.py | tail -1
-          case "$SCRIPT" in replay.py*) python $SCRIPT > replay.txt 2>&1 || { tail -5 replay.txt; exit 1; };; hvbot2.py*) python $SCRIPT;; best.py*) python ../best/test_best.py | tail -1; python ../best/$SCRIPT | tee ../best/last.txt;; hotlong.py*|coininfo.py*|ba_hist.py*|bigpx.py*) python $SCRIPT > hotlong.txt 2>&1 || { tail -5 hotlong.txt > /dev/null; echo failed; };; *) echo "unknown script"; exit 1;; esac
+          case "$SCRIPT" in replay.py*) python $SCRIPT > replay.txt 2>&1 || { tail -5 replay.txt; exit 1; };; hvbot2.py*) python $SCRIPT;; best.py*) python ../best/test_best.py | tail -1; python ../best/$SCRIPT | tee ../best/last.txt;; hotlong.py*|coininfo.py*|ba_hist.py*|ba_fall.py*|bigpx.py*) python $SCRIPT > hotlong.txt 2>&1 || { tail -5 hotlong.txt > /dev/null; echo failed; };; *) echo "unknown script"; exit 1;; esac
         env:
           SCRIPT: ${{ inputs.script }}
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          for f in hv_lab/best/last.txt hv_lab/best/hosts.json hv_lab/best/state.json hv_lab/hvbot2/state.json hv_lab/hvbot2/replay.txt hv_lab/hvbot2/replay.json hv_lab/hvbot2/replay_mem.json hv_lab/hvbot2/replay_split.json hv_lab/hvbot2/daily.json hv_lab/hvbot2/hotlong.txt hv_lab/hvbot2/hotlong.json.gz hv_lab/hvbot2/coininfo.json.gz hv_lab/hvbot2/ba_hist.json.gz hv_lab/hvbot2/bigpx.json.gz ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt; do [ -f $f ] && git add $f; done
+          for f in hv_lab/best/last.txt hv_lab/best/hosts.json hv_lab/best/state.json hv_lab/hvbot2/state.json hv_lab/hvbot2/replay.txt hv_lab/hvbot2/replay.json hv_lab/hvbot2/replay_mem.json hv_lab/hvbot2/replay_split.json hv_lab/hvbot2/daily.json hv_lab/hvbot2/hotlong.txt hv_lab/hvbot2/hotlong.json.gz hv_lab/hvbot2/coininfo.json.gz hv_lab/hvbot2/ba_hist.json.gz hv_lab/hvbot2/ba_fall.json.gz hv_lab/hvbot2/bigpx.json.gz ct_lab/relay/hvbot2.json ct_lab/relay/hvbot2_pnl.txt; do [ -f $f ] && git add $f; done
           git commit -q -m "hvbot2 manual $(date -u +%F_%H%M)" || exit 0
           for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 7; done
