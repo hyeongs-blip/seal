@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
       - name: Test (log kept in the private repo)
         run: |
-          pip install -q requests
+          pip install -q requests numpy
           cd rk_lab
           for t in test_ppump test_r2fade; do
             code=0; python $t.py > /tmp/$t.log 2>&1 || code=$?
