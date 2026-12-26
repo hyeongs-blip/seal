@@ -1,0 +1,35 @@
+name: crypto 15 min watch (paper)
+# Twice a day: reads new settled 15-minute markets of Predict.fun and keeps a paper record. No wallet, no orders. Code and results: otter hv_lab/pfun/watch.
+on:
+  schedule:
+    - cron: "23 5,17 * * *"      # 14:23 and 02:23 KST
+  workflow_dispatch:
+concurrency:
+  group: c15-watch
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - name: Tests
+        run: python3 hv_lab/pfun/watch/test_watch.py
+      - name: Run
+        env:
+          PF_A: ${{ secrets.PRIDICT_FUN_API }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_3 }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 -u hv_lab/pfun/watch/c15_watch.py | grep "^watch ok\|^no Telegram\|^Telegram"
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          rm -rf hv_lab/pfun/watch/__pycache__
+          git add hv_lab/pfun/watch
+          git diff --cached --quiet && exit 0
+          git commit -q -m "crypto 15 min watch"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 7; done; exit 1
