@@ -1,0 +1,41 @@
+name: ct_lab BP zones live
+
+# Daily forward paper test of the BP zones (public archive only, no orders). Result: otter/ct_lab/bpz/live.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"    # 14:17 KST
+    - cron: "47 11 * * *"   # 20:47 KST, in case the archive was late
+  push:
+    paths: [".github/workflows/bpz_live.yml"]
+
+concurrency:
+  group: bpz_live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run (log kept in the private repo)
+        run: |
+          mkdir -p ct_lab/bpz/live
+          python ct_lab/bpz/live.py > ct_lab/bpz/live/run.log 2>&1 || true
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ct_lab/bpz/live
+          git commit -q -m "ct_lab bpz live $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
