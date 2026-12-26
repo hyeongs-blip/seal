@@ -5,7 +5,7 @@ name: ct_lab BP zone history
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/bpz_hist.yml"]
+    paths: [".github/workflows/bpz_hist.yml"]   # rerun 2: with highs
 
 concurrency:
   group: bpz_hist
