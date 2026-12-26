@@ -1,6 +1,6 @@
 name: rk_lab bot tests
 
-# Mock tests of r2fade and ppump on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log.
+# Mock tests of the rk_lab bots on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log.
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -29,7 +29,7 @@ jobs:
         run: |
           pip install -q requests numpy
           cd rk_lab
-          for t in test_ppump test_r2fade; do
+          for t in test_ppump test_r2fade test_trim test_pscalp test_pscalp2; do
             code=0; python $t.py > /tmp/$t.log 2>&1 || code=$?
             echo "$t exit $code"; tail -n 3 /tmp/$t.log; grep -E "^ *FAIL|FAILED" /tmp/$t.log || true
           done > ../ct_lab/rk_test.log 2>&1
