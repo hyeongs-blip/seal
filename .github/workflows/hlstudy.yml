@@ -1,0 +1,95 @@
+name: outcome study
+# Read-only public market data (no wallet, no orders). Data stays in this repo's cache, results go to the private repo.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: run id whose data to reuse (empty = pull anew)
+        default: ""
+      script:
+        description: study script
+        default: hl/study.py
+      args:
+        default: ""
+jobs:
+  fills:
+    if: inputs.from == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: {fail-fast: false, matrix: {s: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: hyeongs-blip/otter, token: "${{ secrets.PRIVATE_PAT }}", sparse-checkout: hv_lab/pfun}
+      - run: cd hv_lab/pfun && python3 -u hl/fills.py ${{ matrix.s }} 16
+      - uses: actions/cache/save@v4
+        with: {path: "hv_lab/pfun/hlc", key: "hlf-${{ github.run_id }}-${{ matrix.s }}"}
+  merge:
+    needs: fills
+    if: always() && inputs.from == ''
+    runs-on: ubuntu-latest
+    strategy: {max-parallel: 1, matrix: {s: [0]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: hyeongs-blip/otter, token: "${{ secrets.PRIVATE_PAT }}", sparse-checkout: hv_lab/pfun}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-0"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-1"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-2"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-3"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-4"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-5"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-6"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-7"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-8"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-9"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-10"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-11"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-12"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-13"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-14"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hlf-${{ github.run_id }}-15"}}
+      - run: ls -la hv_lab/pfun/hlc
+      - {uses: actions/cache/save@v4, with: {path: hv_lab/pfun/hlc, key: "hla-${{ github.run_id }}"}}
+  specs:
+    needs: merge
+    if: always() && inputs.from == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: {fail-fast: false, matrix: {s: [0,1,2,3,4,5,6,7,8,9,10,11]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: hyeongs-blip/otter, token: "${{ secrets.PRIVATE_PAT }}", sparse-checkout: hv_lab/pfun}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hla-${{ github.run_id }}"}}
+      - run: cd hv_lab/pfun && python3 -u hl/specs.py ${{ matrix.s }} 12 && mkdir -p hls && mv hlc/s${{ matrix.s }}.json.gz hls/
+      - {uses: actions/cache/save@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ github.run_id }}-${{ matrix.s }}"}}
+  study:
+    needs: specs
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: {R: "${{ inputs.from || github.run_id }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: hyeongs-blip/otter, token: "${{ secrets.PRIVATE_PAT }}"}
+      - run: pip -q install numpy
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hlc, key: "hla-${{ env.R }}"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-0"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-1"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-2"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-3"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-4"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-5"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-6"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-7"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-8"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-9"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-10"}}
+      - {uses: actions/cache/restore@v4, with: {path: hv_lab/pfun/hls, key: "hls-${{ env.R }}-11"}}
+      - name: Run
+        env: {SCRIPT: "${{ inputs.script }}", ARGS: "${{ inputs.args }}"}
+        run: cd hv_lab/pfun && python3 -u "$SCRIPT" $ARGS > "out/hl_$(basename "$SCRIPT" .py).txt" 2>&1; echo "exit $?"
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/pfun/out
+          git diff --cached --quiet || { git commit -q -m "outcome study"; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done; }
