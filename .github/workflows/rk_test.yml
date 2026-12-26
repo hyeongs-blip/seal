@@ -1,6 +1,6 @@
 name: rk_lab bot tests
 
-# Mock tests of the rk_lab bots on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log.
+# Mock tests of the rk_lab bots on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log. (last: ppump v0.7, pscalp2 v0.30)
 
 on:
   workflow_dispatch:
