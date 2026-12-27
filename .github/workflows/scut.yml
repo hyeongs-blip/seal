@@ -5,7 +5,7 @@ name: ct_lab scalp cut study
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/scut.yml"]   # run 1
+    paths: [".github/workflows/scut.yml"]   # run 2
 
 concurrency:
   group: scut
