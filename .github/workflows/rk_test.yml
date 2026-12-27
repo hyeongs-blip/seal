@@ -1,6 +1,6 @@
 name: rk_lab bot tests
 
-# Mock tests of the rk_lab bots on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log. (last: r2fade v0.56, pscalp v0.29, pscalp2 v0.38)
+# Mock tests of the rk_lab bots on a clean GitHub machine; the log goes to otter/ct_lab/rk_test.log. (last: r2fade v0.57, pscalp v0.29, pscalp2 v0.38)
 
 on:
   workflow_dispatch:
