@@ -1,0 +1,44 @@
+name: ct_lab scalp cut study
+
+# One-off study: the pscalp scalper with cuts of stuck shorts, on Binance's public archive (no orders). Result: otter/ct_lab/scut.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/scut.yml"]   # run 1
+
+concurrency:
+  group: scut
+  cancel-in-progress: false
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - uses: actions/cache@v4
+        with:
+          path: ~/scut_data
+          key: scut-data-1
+      - name: Fetch (skipped when cached), then the rules
+        run: |
+          mkdir -p ct_lab/scut
+          { [ -f ~/scut_data/data.npz ] || python ct_lab/scut/fetch.py; python ct_lab/scut/run.py; } > ct_lab/scut/run.log 2>&1 || true
+          tail -5 ct_lab/scut/run.log | grep -o "^done.*" || true
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ct_lab/scut
+          git commit -q -m "ct_lab scalp cut study $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
