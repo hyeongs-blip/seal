@@ -5,7 +5,7 @@ name: ct_lab scalp cut study
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/scut.yml"]   # run 3
+    paths: [".github/workflows/scut.yml"]   # run 4
 
 concurrency:
   group: scut
@@ -33,7 +33,7 @@ jobs:
       - name: Fetch (skipped when cached), then the rules
         run: |
           mkdir -p ct_lab/scut
-          { [ -f ~/scut_data/data.npz ] || python ct_lab/scut/fetch.py; python ct_lab/scut/run.py; } > ct_lab/scut/run.log 2>&1 || true
+          { [ -f ~/scut_data/data.npz ] || python ct_lab/scut/fetch.py; python ct_lab/scut/run.py; python ct_lab/scut/diag.py > ct_lab/scut/diag.txt; } > ct_lab/scut/run.log 2>&1 || true
           tail -5 ct_lab/scut/run.log | grep -o "^done.*" || true
       - name: Save to the repo
         run: |
