@@ -1,0 +1,62 @@
+name: ct_lab pair alert
+
+# Pair alerts to Telegram (notify only): runs after each hourly perp-intraday poll (started by the phone). Code: private repo, ct_lab/pairs/alert.py.
+# While a coin from a confirmed pair still waits for its 10% fall, the run stays on and looks every 10 minutes (up to 50 minutes).
+# Public log: counts only.
+
+on:
+  workflow_run:
+    workflows: ["perp-intraday"]
+    types: [completed]
+  schedule:
+    - cron: "27 * * * *"      # fallback if the phone trigger is off
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "1 = print only the counts, send and save nothing"
+        default: ""
+  push:
+    paths: [".github/workflows/ct_pair_alert.yml"]     # a push of this file is a dry run
+
+concurrency:
+  group: ct_pair_alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - name: Check
+        run: |
+          set +e
+          python ct_lab/pairs/alert.py > "$RUNNER_TEMP/alert.log" 2>&1
+          code=$?
+          grep -E "^checked|^not enough|^Telegram" "$RUNNER_TEMP/alert.log"
+          if [ $code -ne 0 ]; then grep -E "Error|line [0-9]+" "$RUNNER_TEMP/alert.log" | tail -5; fi
+          exit $code
+        env:
+          DRY: ${{ (github.event_name == 'push' || github.event.inputs.dry == '1') && '1' || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN_3: ${{ secrets.TELEGRAM_BOT_TOKEN_3 }}
+          TELEGRAM_BOT_TOKEN_4: ${{ secrets.TELEGRAM_BOT_TOKEN_4 }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save what was already reported
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ct_lab/pairs/state.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "pair alert state"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
