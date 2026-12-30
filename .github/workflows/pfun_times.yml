@@ -1,0 +1,39 @@
+name: predictfun bidding hours
+# Weekly look at the price before the start of a game by hours before it. Public prices only, no orders.
+on:
+  schedule:
+    - cron: "37 21 * * 0"
+  workflow_dispatch:
+concurrency:
+  group: pfun-times
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip -q install numpy
+      - name: Run
+        env:
+          PF_A: ${{ secrets.PRIDICT_FUN_API }}
+          PF_B: ${{ secrets.PREDICT_FUN_API }}
+          PF_C: ${{ secrets.PREDICTFUN_API_KEY }}
+          PF_D: ${{ secrets.PREDICT_FUN_API_KEY }}
+        run: |
+          cd hv_lab/pfun && python time_week.py bets > /dev/null && python -u pf_time.py bets > out/pf_time_week.txt 2>&1 && python time_week.py > out/times.txt; s=$?; echo "exit $s"; exit $s
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/pfun/out hv_lab/pfun/time_bets.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "bidding hours"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
