@@ -1,0 +1,42 @@
+name: ct_lab mmres older data
+
+# One-off: pumped moments 2025-01 to 2026-05 into otter/ct_lab/mmres/old (out-of-sample check).
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/mmres_old.yml"]
+
+concurrency:
+  group: mmres_old
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_REPO }}
+          token: ${{ secrets.PRIVATE_PAT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch (log kept in the private repo)
+        env:
+          BADROP_START: "2025-01-01"
+          BADROP_END: "2026-05-31"
+          BADROP_OUT: ct_lab/mmres/old
+        run: |
+          mkdir -p ct_lab/mmres/old
+          python ct_lab/badrop/fetch.py > ct_lab/mmres/old/fetch.log 2>&1 || true
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ct_lab/mmres/old
+          git commit -q -m "ct_lab mmres older data $(date -u +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
