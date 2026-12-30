@@ -1,0 +1,33 @@
+name: predictfun favorite paper test
+# Public books of short up/down rounds, pretend bets only. No wallet, no orders. State and report: otter hv_lab/pfun/fav15.
+on:
+  schedule:
+    - cron: "27 * * * *"
+  workflow_dispatch:
+concurrency:            # one runs, the next one waits and takes over
+  group: pfun-fav15
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+          sparse-checkout: hv_lab/pfun
+      - name: Run
+        env:
+          PF_A: ${{ secrets.PRIDICT_FUN_API }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          cd hv_lab/pfun/fav15 && python3 test_fav15.py | tail -1 && python3 -u fav15.py 340 > /tmp/f.txt 2>&1; s=$?; tail -5 /tmp/f.txt; echo "exit $s"
+      - name: Next one
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/pfun_fav15.yml/dispatches" -f ref=main || true
