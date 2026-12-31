@@ -25,7 +25,7 @@ jobs:
           PF_A: ${{ secrets.PRIDICT_FUN_API }}
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          cd hv_lab/pfun/fav15 && python3 test_fav15.py | tail -1 && python3 -u fav15.py 340 > /tmp/f.txt 2>&1; s=$?; tail -5 /tmp/f.txt; echo "exit $s"
+          cd hv_lab/pfun/fav15 && python3 test_fav15.py | tail -1; (timeout 900 python3 fair15.py || true); python3 -u fav15.py 340 > /tmp/f.txt 2>&1; s=$?; tail -5 /tmp/f.txt; echo "exit $s"
       - name: Next one
         if: always()
         env:
