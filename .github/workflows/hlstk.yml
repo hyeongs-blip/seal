@@ -42,4 +42,4 @@ jobs:
         if: success()          # after an error only the clock starts it again
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/hlstk.yml/dispatches" -f ref=main || true
+        run: for i in 1 2 3 4 5; do gh api -X POST "repos/${{ github.repository }}/actions/workflows/hlstk.yml/dispatches" -f ref=main && break; sleep 20; done
