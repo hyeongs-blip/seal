@@ -1,6 +1,6 @@
 name: ct_lab pump run-up check
 
-# One-off study: r2fade's pump longs priced again from 1h candles; results into otter/ct_lab/runup.
+# One-off study: pump long on ran-up coins, June to December; results into otter/ct_lab/runup.
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run (log kept in the private repo)
-        run: python ct_lab/runup/run.py > ct_lab/runup/run.log 2>&1 || true
+        run: python ct_lab/runup/bt.py > ct_lab/runup/bt.log 2>&1 || true
       - name: Save to the repo
         run: |
           git config user.name "github-actions[bot]"
