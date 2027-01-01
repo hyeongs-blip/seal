@@ -1,0 +1,45 @@
+name: outcome last minute test
+# Pretend bets on public prices. No account, no real orders. State and report go to the private repo.
+on:
+  schedule:
+    - cron: "52 * * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: minutes to run
+        default: "55"
+concurrency:            # one runs, the next one waits and takes over
+  group: hllast-paper
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hyeongs-blip/otter
+          token: ${{ secrets.PRIVATE_PAT }}
+          ref: main
+      - name: Run
+        env:
+          MIN: ${{ inputs.minutes || '55' }}
+        run: |
+          cd hv_lab/pfun/hllast && python3 test_hq.py > /tmp/t; grep -q FAILED /tmp/t && exit 1; python3 -u hq.py "$MIN" > run.txt 2>&1; s=$?; echo "exit $s"; exit $s
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          for f in ct_lab/relay/hlq_chart.json hv_lab/pfun/hllast/state.json hv_lab/pfun/hllast/report.txt hv_lab/pfun/hllast/run.txt; do [ -f $f ] && git add $f; done
+          git diff --cached --quiet && exit 0
+          git commit -q -m "outcome last"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
+      - name: Next one
+        if: success()          # after an error only the clock starts it again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for i in 1 2 3 4 5; do gh api -X POST "repos/${{ github.repository }}/actions/workflows/hllast.yml/dispatches" -f ref=main && break; sleep 20; done
