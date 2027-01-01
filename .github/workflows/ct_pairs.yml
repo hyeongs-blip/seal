@@ -1,4 +1,5 @@
 name: ct_lab pair candles
+# refresh 2027-01-02
 
 # One-off study data: 10-minute candles of the coins the copy traders short most (Binance public archive + today's from Bybit/Gate) into otter/ct_lab/pairs.
 
