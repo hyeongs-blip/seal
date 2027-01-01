@@ -1,0 +1,26 @@
+name: outcome weekly check
+# Read-only public market data, no orders. Once a week before the weekend: looks for new wallets, then starts the outcome study that checks them all.
+on:
+  schedule:
+    - cron: "13 8 * * 5"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        default: "45"
+permissions:
+  contents: read
+  actions: write
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: hyeongs-blip/otter, token: "${{ secrets.PRIVATE_PAT }}", sparse-checkout: hv_lab/pfun}
+      - env: {MIN: "${{ inputs.minutes || '45' }}"}
+        run: cd hv_lab/pfun && python3 -u hl/find.py "$MIN" > /tmp/o; echo "exit $?"
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add hv_lab/pfun/out; git diff --cached --quiet || { git commit -q -m "outcome wallets"; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done; }
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/hlstudy.yml/dispatches" -f ref=main -f "inputs[script]=hl/vet.py" -f "inputs[days]=50" -f "inputs[pages]=20"
